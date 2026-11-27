@@ -177,7 +177,7 @@ def figures(rows, out):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    plt.rcParams.update({"savefig.dpi": 300, "savefig.bbox": "tight", "font.size": 8,
+    plt.rcParams.update({"savefig.dpi": 300, "savefig.bbox": "tight", "font.size": 10,
                          "axes.spines.top": False, "axes.spines.right": False})
     dss = [d for d in md.DATASETS if d in rows]
     for metric, ylabel, fname in (("f1", "Test macro-F1", "multidataset_macro_f1.png"),
