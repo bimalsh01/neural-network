@@ -1,0 +1,24 @@
+# Dataset (downloaded by the scripts; do not commit)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local copies saved by the Claude app
+Claude outputs/
+
+# Generated outputs and documents (not part of the code)
+results/
+logs/
+paper/
+*.log
