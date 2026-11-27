@@ -160,25 +160,32 @@ def main():
         examples = np.array([np.where(y == k)[0][len(np.where(y == k)[0]) // 3]
                              for k in range(len(ACTIVITIES))])
         t = np.arange(X.shape[2]) / 50.0
+        from matplotlib.ticker import MaxNLocator
         fig, axes = plt.subplots(len(cam_models), len(ACTIVITIES),
-                                 figsize=(13, 2.3 * len(cam_models)), squeeze=False,
-                                 sharex=True)
+                                 figsize=(15, 2.8 * len(cam_models)), squeeze=False,
+                                 sharex=True, constrained_layout=True)
+        fig.get_layout_engine().set(wspace=0.06, hspace=0.08)
         for r, (n, m) in enumerate(cam_models.items()):
             cams = gradcam(m, X[examples], y[examples])
             for k, i in enumerate(examples):
                 ax = axes[r, k]
                 mag = np.linalg.norm(X_raw[i, 0:3], axis=0)          # body-acc magnitude
                 ax.plot(t, mag, color="k", lw=0.8)
-                ax.imshow(cams[k][None, :], extent=[t[0], t[-1], 0, mag.max() * 1.05],
-                          aspect="auto", cmap="Reds", alpha=0.55, vmin=0, vmax=1)
+                im = ax.imshow(cams[k][None, :], extent=[t[0], t[-1], 0, mag.max() * 1.05],
+                               aspect="auto", cmap="Reds", alpha=0.55, vmin=0, vmax=1)
                 ax.set_ylim(0, mag.max() * 1.05)
+                ax.yaxis.set_major_locator(MaxNLocator(3))   # few, short tick labels
+                ax.tick_params(labelsize=8)
                 if r == 0:
                     ax.set_title(ACTIVITIES_SHORT[k])
                 if k == 0:
                     ax.set_ylabel(f"{MODEL_LABELS[n]}\n|body acc| (g)")
                 if r == len(cam_models) - 1:
                     ax.set_xlabel("Time (s)")
-        fig.suptitle("1-D Grad-CAM: time regions that drive the prediction (red = high)")
+        cb = fig.colorbar(im, ax=axes, shrink=0.8, pad=0.01)
+        cb.set_label("Grad-CAM importance (0 = none, 1 = highest)")
+        fig.suptitle("1-D Grad-CAM (seed 0): black = body-acceleration magnitude (g), "
+                     "red shading = Grad-CAM importance of the last convolutional block")
         fig.savefig(FIG_DIR / "gradcam.png")
         plt.close(fig)
 

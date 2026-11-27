@@ -126,7 +126,8 @@ def val_f1_overlay(histories: dict, path):
 # ---------------------------------------------------------------------------
 def confusion_matrices(cms: dict, path):
     names = list(cms)
-    fig, axes = plt.subplots(1, len(names), figsize=(3.9 * len(names), 3.6), squeeze=False)
+    fig, axes = plt.subplots(1, len(names), figsize=(4.3 * len(names), 4.0), squeeze=False,
+                             gridspec_kw={"wspace": 0.12})
     for j, name in enumerate(names):
         cm = np.asarray(cms[name], dtype=float)
         norm = cm / cm.sum(1, keepdims=True)
@@ -140,12 +141,13 @@ def confusion_matrices(cms: dict, path):
                             va="center", fontsize=6,
                             color="white" if norm[r, c] > 0.6 else "black")
         ax.set_xticks(range(len(ACTIVITIES)), ACTIVITIES_SHORT, rotation=45)
-        ax.set_yticks(range(len(ACTIVITIES)), ACTIVITIES_SHORT)
+        # class names only on the first panel, so labels never touch the next matrix
+        ax.set_yticks(range(len(ACTIVITIES)), ACTIVITIES_SHORT if j == 0 else [])
         ax.set_xlabel("Predicted")
         if j == 0:
             ax.set_ylabel("True")
         ax.set_title(MODEL_LABELS.get(name, name))
-    fig.suptitle("Normalised confusion matrices on the test set (row = true class)")
+    fig.suptitle("Confusion matrices on the test set, normalised by true class (each row sums to 1; counts in brackets)")
     return _save(fig, path)
 
 
