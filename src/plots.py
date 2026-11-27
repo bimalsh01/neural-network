@@ -67,30 +67,45 @@ def example_windows(X_raw: np.ndarray, y: np.ndarray, path):
 # ---------------------------------------------------------------------------
 # Training behaviour
 # ---------------------------------------------------------------------------
-def learning_curves(histories: dict, path):
-    """Train vs validation loss and accuracy for each model (one seed)."""
+def learning_curves(histories: dict, path, seed: int = 0):
+    """Train vs validation loss and accuracy for each model (one seed).
+
+    The dotted line marks the epoch with the best validation macro-F1 (the
+    weights that early stopping restores); the triangle marks the epoch with
+    the lowest validation loss, which is not necessarily the same epoch.
+    """
+    from matplotlib.lines import Line2D
     names = list(histories)
-    fig, axes = plt.subplots(2, len(names), figsize=(3.6 * len(names), 5.2),
+    fig, axes = plt.subplots(2, len(names), figsize=(4.2 * len(names), 6.6),
                              squeeze=False)
     for j, name in enumerate(names):
         h = histories[name]
         ep = np.arange(1, len(h["train_loss"]) + 1)
         c = MODEL_COLORS.get(name, "k")
-        axes[0, j].plot(ep, h["train_loss"], color=c, ls="--", label="train")
-        axes[0, j].plot(ep, h["val_loss"], color=c, label="validation")
-        axes[0, j].set_title(MODEL_LABELS.get(name, name))
-        axes[1, j].plot(ep, h["train_acc"], color=c, ls="--", label="train acc")
-        axes[1, j].plot(ep, h["val_acc"], color=c, label="val acc")
-        axes[1, j].plot(ep, h["val_f1"], color="0.4", lw=0.9, label="val macro-F1")
-        best = int(np.argmax(h["val_f1"]))
+        lo, best = int(np.argmin(h["val_loss"])), int(np.argmax(h["val_f1"]))
+        axes[0, j].plot(ep, h["train_loss"], color=c, ls="--")
+        axes[0, j].plot(ep, h["val_loss"], color=c)
+        axes[0, j].plot(lo + 1, h["val_loss"][lo], marker="v", color="k", ms=7, ls="none")
+        axes[0, j].set_title(f"{MODEL_LABELS.get(name, name)}, seed {seed}\n"
+                             f"min. val. loss: epoch {lo + 1}; best val. F1: epoch {best + 1}",
+                             fontsize=11)
+        axes[1, j].plot(ep, h["train_acc"], color=c, ls="--")
+        axes[1, j].plot(ep, h["val_acc"], color=c)
+        axes[1, j].plot(ep, h["val_f1"], color="0.35", lw=1.0)
         for row in range(2):
-            axes[row, j].axvline(best + 1, color="0.6", ls=":", lw=0.8)
-        axes[1, j].set_xlabel("Epoch")
-        axes[0, j].legend(frameon=False, fontsize=7)
-        axes[1, j].legend(frameon=False, fontsize=7, loc="lower right")
-    axes[0, 0].set_ylabel("Cross-entropy loss")
-    axes[1, 0].set_ylabel("Score")
-    fig.suptitle("Learning curves (dotted line = best validation epoch, restored)")
+            axes[row, j].axvline(best + 1, color="0.5", ls=":", lw=1.2)
+            axes[row, j].tick_params(labelsize=10)
+        axes[1, j].set_xlabel("Epoch", fontsize=11)
+    axes[0, 0].set_ylabel("Cross-entropy loss", fontsize=11)
+    axes[1, 0].set_ylabel("Accuracy / macro-F1", fontsize=11)
+    handles = [Line2D([], [], color="0.2", ls="--", label="training (loss or accuracy)"),
+               Line2D([], [], color="0.2", label="validation (loss or accuracy)"),
+               Line2D([], [], color="0.35", lw=1.0, label="validation macro-F1"),
+               Line2D([], [], color="k", marker="v", ls="none", label="lowest validation loss"),
+               Line2D([], [], color="0.5", ls=":", label="best validation macro-F1 (weights restored)")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, fontsize=10,
+               bbox_to_anchor=(0.5, -0.06))
+    fig.tight_layout()
     return _save(fig, path)
 
 

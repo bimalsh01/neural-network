@@ -86,15 +86,23 @@ def load_wisdm(path: Path | None = None):
     path = Path(path or fetch("wisdm"))
     cls = {c: i for i, c in enumerate(DATASETS["wisdm"]["classes"])}
     users, acts, xyz = [], [], []
+    rejected = 0
     for rec in re.split(r"[;\n]", path.read_text()):
         f = rec.strip().strip(",").split(",")
         if len(f) != 6 or not f[5]:
             continue
+        # Parse every field first and append only when the whole record is valid,
+        # so the user, label and acceleration arrays can never become misaligned.
         try:
-            users.append(int(f[0])); acts.append(cls[f[1]])
-            xyz.append([float(f[3]), float(f[4]), float(f[5])])
+            u, a = int(f[0]), cls[f[1]]
+            v = [float(f[3]), float(f[4]), float(f[5])]
         except (ValueError, KeyError):
+            rejected += 1
             continue
+        users.append(u); acts.append(a); xyz.append(v)
+    assert len(users) == len(acts) == len(xyz), "WISDM arrays are misaligned"
+    if rejected:
+        print(f"[wisdm] skipped {rejected} malformed records", flush=True)
     users, acts = np.array(users), np.array(acts)
     xyz = np.array(xyz, np.float32) / 9.81            # m/s^2 -> g
     # contiguous recordings = runs of identical (user, activity) in file order
@@ -112,8 +120,8 @@ def load_wisdm(path: Path | None = None):
     # and the test set contain every class.
     complete = [p for p in np.unique(s) if len(np.unique(y[s == p])) == 6]
     keep = np.isin(s, complete)
-    return X[keep], y[keep], s[keep], {"raw_samples": int(len(users)), "people_all": int(len(np.unique(s))),
-                                       "people_kept": complete}
+    return X[keep], y[keep], s[keep], {"raw_samples": int(len(users)), "rejected_records": rejected,
+                                       "people_all": int(len(np.unique(s))), "people_kept": complete}
 
 
 def load_motionsense(path: Path | None = None):
